@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的學習空間</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1813;
+    --surface2: #221f18;
+    --border: #2e2a22;
+    --amber: #e8a94a;
+    --amber-dim: #8a6228;
+    --amber-glow: rgba(232,169,74,0.12);
+    --amber-glow2: rgba(232,169,74,0.06);
+    --text: #d4c9b0;
+    --text-dim: #7a7060;
+    --text-muted: #4a4438;
+    --green: #7ab87a;
+    --red: #c47a6a;
+    --blue: #7a9ab8;
+    --purple: #a87ab8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Serif TC', serif;
+    min-height: 100vh;
+    line-height: 1.7;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 100; opacity: 0.4;
+  }
+
+  .app {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    display: block;
+    width: 60px; height: 1px;
+    background: var(--amber-dim);
+    margin: 20px auto 0;
+  }
+  .header h1 {
+    font-size: 1.6rem;
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    color: var(--amber);
+    opacity: 0.9;
+  }
+  .header p {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+  }
+
+  /* Date strip */
+  .date-strip {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    margin-bottom: 32px;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: var(--amber-dim);
+    opacity: 0.5;
+  }
+  .stat-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.6rem;
+    color: var(--amber);
+    display: block;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    margin-top: 6px;
+    display: block;
+  }
+
+  /* Heatmap */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    color: var(--amber-dim);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .heatmap {
+    display: grid;
+    grid-template-columns: repeat(30, 1fr);
+    gap: 3px;
+  }
+  .heatmap-cell {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--surface2);
+    cursor: default;
+    transition: transform 0.1s;
+    position: relative;
+  }
+  .heatmap-cell:hover { transform: scale(1.3); z-index: 2; }
+  .heatmap-cell[data-level="1"] { background: #3a2e1a; }
+  .heatmap-cell[data-level="2"] { background: #6a4e20; }
+  .heatmap-cell[data-level="3"] { background: #a07030; }
+  .heatmap-cell[data-level="4"] { background: var(--amber); }
+  .heatmap-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Timer */
+  .timer-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px 24px;
+    margin-bottom: 20px;
+  }
+  .timer-display {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 3.6rem;
+    color: var(--amber);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    margin: 8px 0 20px;
+    text-shadow: 0 0 40px var(--amber-glow);
+    transition: color 0.3s;
+  }
+  .timer-display.running { color: var(--green); text-shadow: 0 0 40px rgba(122,184,122,0.2); }
+  .timer-display.paused { color: var(--amber); }
+
+  .timer-label-input {
+    display: block;
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 14px;
+    color: var(--text);
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.85rem;
+    outline: none;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .timer-label-input:focus { border-color: var(--amber-dim); }
+  .timer-label-input::placeholder { color: var(--text-muted); }
+
+  .timer-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 20px;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { border-color: var(--amber-dim); color: var(--amber); }
+  .btn.primary {
+    background: var(--amber-glow);
+    border-color: var(--amber-dim);
+    color: var(--amber);
+    padding: 10px 32px;
+    font-size: 0.8rem;
+  }
+  .btn.primary:hover { background: rgba(232,169,74,0.2); }
+  .btn.danger { border-color: #4a2a22; color: var(--red); }
+  .btn.danger:hover { background: rgba(196,122,106,0.1); }
+
+  .preset-btns {
+    display: flex; gap: 8px; justify-content: center;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .preset-btn:hover { border-color: var(--amber-dim); color: var(--text); }
+
+  /* Progress ring */
+  .timer-ring-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .timer-ring-wrap svg { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+
+  /* Add record */
+  .add-form {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 0.68rem; color: var(--text-dim); letter-spacing: 0.08em; }
+  input[type="text"], input[type="number"], select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--amber-dim); }
+  input::placeholder, textarea::placeholder { color: var(--text-muted); }
+  select option { background: var(--surface2); }
+
+  .add-form-full {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .add-form-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 12px;
+  }
+
+  /* Category tag */
+  .tag {
+    display: inline-block;
+    font-size: 0.63rem;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+  }
+  .tag-學科 { background: rgba(122,154,184,0.15); color: var(--blue); border: 1px solid rgba(122,154,184,0.25); }
+  .tag-語言 { background: rgba(168,122,184,0.15); color: var(--purple); border: 1px solid rgba(168,122,184,0.25); }
+  .tag-技能 { background: rgba(122,184,122,0.15); color: var(--green); border: 1px solid rgba(122,184,122,0.25); }
+  .tag-閱讀 { background: rgba(232,169,74,0.12); color: var(--amber); border: 1px solid rgba(232,169,74,0.2); }
+  .tag-其他 { background: rgba(120,110,95,0.2); color: var(--text-dim); border: 1px solid var(--border); }
+
+  /* Records list */
+  .record-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+  .record-item:last-child { border-bottom: none; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .record-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    min-width: 70px;
+    padding-top: 3px;
+    line-height: 1.4;
+  }
+  .record-body { flex: 1; }
+  .record-title {
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .record-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .record-duration {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--amber-dim);
+  }
+  .record-note {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-top: 5px;
+    line-height: 1.5;
+  }
+  .record-del {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    background: none;
+    border: none;
+    font-family: 'DM Mono', monospace;
+  }
+  .record-del:hover { color: var(--red); background: rgba(196,122,106,0.1); }
+
+  /* Weekly chart */
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 80px;
+    margin-top: 4px;
+  }
+  .bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar {
+    width: 100%;
+    background: var(--amber-glow);
+    border: 1px solid var(--amber-dim);
+    border-radius: 3px 3px 0 0;
+    transition: height 0.5s cubic-bezier(.23,1.13,.53,1);
+    min-height: 2px;
+    position: relative;
+  }
+  .bar:hover { background: rgba(232,169,74,0.25); }
+  .bar-day {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+  }
+  .bar-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--amber-dim);
+  }
+  .bar-today .bar { background: rgba(232,169,74,0.25); border-color: var(--amber); }
+  .bar-today .bar-day { color: var(--amber); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+  .tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    padding: 6px 14px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab.active { border-color: var(--amber-dim); color: var(--amber); background: var(--amber-glow); }
+
+  /* Mood */
+  .mood-picker { display: flex; gap: 8px; }
+  .mood-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+  .mood-btn.selected { border-color: var(--amber-dim); background: var(--amber-glow); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 32px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+  }
+
+  .scroll-area { max-height: 360px; overflow-y: auto; }
+  .scroll-area::-webkit-scrollbar { width: 3px; }
+  .scroll-area::-webkit-scrollbar-track { background: transparent; }
+  .scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .notice {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    margin-top: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Quote Banner */
+  .quote-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--amber-dim);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.3s, background 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .quote-banner::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(232,169,74,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .quote-banner:hover { border-left-color: var(--amber); background: rgba(26,24,19,0.9); }
+  .quote-icon {
+    font-size: 1rem;
+    color: var(--amber-dim);
+    opacity: 0.6;
+    flex-shrink: 0;
+  }
+  .quote-body { flex: 1; }
+  .quote-text {
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.7;
+    font-style: italic;
+    transition: opacity 0.4s;
+  }
+  .quote-src {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--amber-dim);
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+    transition: opacity 0.4s;
+  }
+  .quote-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+    opacity: 0.5;
+  }
+  .quote-fade { opacity: 0; }
+
+  @media (max-width: 600px) {
+    .stats-bar { grid-template-columns: repeat(3, 1fr); }
+    .add-form-row { grid-template-columns: 1fr 1fr; }
+    .add-form-row .btn { grid-column: span 2; }
+    .timer-display { font-size: 2.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>我的學習空間</h1>
+    <p>只屬於你的努力記錄</p>
+  </div>
+
+  <div class="date-strip" id="dateStrip"></div>
+
+  <!-- Quote Banner -->
+  <div class="quote-banner" id="quoteBanner" onclick="rotateQuote()">
+    <div class="quote-icon">✦</div>
+    <div class="quote-body">
+      <div class="quote-text" id="quoteText"></div>
+      <div class="quote-src" id="quoteSrc"></div>
+    </div>
+    <div class="quote-hint">點擊換一句</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <span class="stat-value" id="statToday">0h</span>
+      <span class="stat-label">今日學習</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="statWeek">0h</span>
+      <span class="stat-label">本週學習</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="statTotal">0</span>
+      <span class="stat-label">總記錄數</span>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-section">
+    <div class="section-title">計時器</div>
+
+    <input class="timer-label-input" id="timerLabel" type="text" placeholder="現在在學習什麼？（可留空）">
+
+    <div class="timer-ring-wrap">
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+    </div>
+
+    <div class="timer-controls">
+      <button class="btn primary" id="timerStartBtn" onclick="toggleTimer()">開始</button>
+      <button class="btn" onclick="resetTimer()">重置</button>
+      <button class="btn" onclick="saveTimerRecord()" id="saveTimerBtn" style="display:none">儲存記錄</button>
+    </div>
+
+    <div class="preset-btns">
+      <button class="preset-btn" onclick="setCountdown(25*60)">25分鐘</button>
+      <button class="preset-btn" onclick="setCountdown(45*60)">45分鐘</button>
+      <button class="preset-btn" onclick="setCountdown(60*60)">1小時</button>
+      <button class="preset-btn" onclick="setCountdown(90*60)">1.5小時</button>
+      <button class="preset-btn" onclick="setCountdown(0)">正計時</button>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="section">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('add', this)">新增記錄</button>
+      <button class="tab" onclick="switchTab('list', this)">所有記錄</button>
+      <button class="tab" onclick="switchTab('stats', this)">數據統計</button>
+    </div>
+
+    <!-- Add tab -->
+    <div id="tab-add">
+      <div class="add-form-row">
+        <div class="form-group">
+          <label>學習內容</label>
+          <input type="text" id="recTitle" placeholder="例：微積分第三章">
+        </div>
+        <div class="form-group">
+          <label>分類</label>
+          <select id="recCategory">
+            <option value="學科">學科</option>
+            <option value="語言">語言</option>
+            <option value="技能">技能</option>
+            <option value="閱讀">閱讀</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>時長（分鐘）</label>
+          <input type="number" id="recDuration" placeholder="60" min="1" max="999">
+        </div>
+        <button class="btn primary" onclick="addRecord()">新增</button>
+      </div>
+      <div class="add-form-full">
+        <div class="form-group">
+          <label>心情</label>
+          <div class="mood-picker" id="moodPicker">
+            <button class="mood-btn selected" data-mood="😊" onclick="selectMood(this)">😊</button>
+            <button class="mood-btn" data-mood="😐" onclick="selectMood(this)">😐</button>
+            <button class="mood-btn" data-mood="😔" onclick="selectMood(this)">😔</button>
+            <button class="mood-btn" data-mood="🔥" onclick="selectMood(this)">🔥</button>
+            <button class="mood-btn" data-mood="😴" onclick="selectMood(this)">😴</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>筆記 / 心得（選填）</label>
+          <input type="text" id="recNote" placeholder="今天學了什麼，有什麼感受？">
+        </div>
+      </div>
+      <div class="notice">📖 只屬於妳的空間，沒有排行榜、沒有好友，好好照顧自己就好。</div>
+      <div style="display:flex;gap:10px;margin-top:12px;justify-content:center;flex-wrap:wrap">
+        <button class="btn" onclick="exportData()">⬇ 匯出備份</button>
+        <label class="btn" style="cursor:pointer">⬆ 匯入備份<input type="file" accept=".json" onchange="importData(event)" style="display:none"></label>
+      </div>
+    </div>
+
+    <!-- List tab -->
+    <div id="tab-list" style="display:none">
+      <div class="scroll-area" id="recordList"></div>
+    </div>
+
+    <!-- Stats tab -->
+    <div id="tab-stats" style="display:none">
+      <div class="section-title">近 7 天學習時長</div>
+      <div class="bar-chart" id="weekChart"></div>
+      <div style="margin-top:28px">
+        <div class="section-title">各分類累計時長</div>
+        <div id="categoryStats"></div>
+      </div>
+      <div style="margin-top:28px">
+        <div class="section-title">近 30 天熱力圖</div>
+        <div class="heatmap" id="heatmap"></div>
+        <div class="heatmap-label">
+          <span id="hmStart"></span>
+          <span>今天</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== Data (IndexedDB) =====
+let records = [];
+let selectedMood = '😊';
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('studyTrackerDB', 1);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('records')) {
+        d.createObjectStore('records', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadData() {
+  db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('records', 'readonly');
+    const req = tx.objectStore('records').getAll();
+    req.onsuccess = () => {
+      records = (req.result || []).sort((a,b) => b.ts - a.ts);
+      resolve();
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function saveData() {
+  if (!db) return;
+  const tx = db.transaction('records', 'readwrite');
+  const store = tx.objectStore('records');
+  store.clear();
+  records.forEach(r => store.put(r));
+}
+
+// ===== Export / Import =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = url;
+  a.download = `學習記錄備份_${d.getFullYear()}${fmt(d.getMonth()+1)}${fmt(d.getDate())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('備份已匯出 ✓');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) throw new Error();
+      // Merge: keep existing, add new by id
+      const existingIds = new Set(records.map(r => r.id));
+      const newOnes = imported.filter(r => !existingIds.has(r.id));
+      records = [...records, ...newOnes].sort((a,b) => b.ts - a.ts);
+      saveData();
+      updateStats();
+      renderRecords();
+      showToast(`匯入完成，新增 ${newOnes.length} 筆記錄 ✓`);
+    } catch {
+      showToast('匯入失敗，請確認是正確的備份檔案');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ===== Date =====
+function fmt(n) { return String(n).padStart(2,'0'); }
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${fmt(d.getMonth()+1)}-${fmt(d.getDate())}`;
+}
+function updateDateStrip() {
+  const d = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  document.getElementById('dateStrip').textContent =
+    `${d.getFullYear()} · ${fmt(d.getMonth()+1)} · ${fmt(d.getDate())}  星期${days[d.getDay()]}`;
+}
+updateDateStrip();
+
+// ===== Timer =====
+let timerInterval = null;
+let timerSeconds = 0;
+let countdownTarget = 0;
+let timerRunning = false;
+let timerElapsed = 0; // always counts up for saving
+let isCountdown = false;
+
+function setCountdown(secs) {
+  if (timerRunning) return;
+  if (secs === 0) {
+    isCountdown = false;
+    timerSeconds = 0;
+  } else {
+    isCountdown = true;
+    countdownTarget = secs;
+    timerSeconds = secs;
+  }
+  timerElapsed = 0;
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const s = Math.abs(timerSeconds);
+  const h = Math.floor(s/3600);
+  const m = Math.floor((s%3600)/60);
+  const sec = s%60;
+  document.getElementById('timerDisplay').textContent =
+    (h>0?fmt(h)+':':'')+fmt(m)+':'+fmt(sec);
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timerStartBtn').textContent = '繼續';
+    document.getElementById('timerDisplay').className = 'timer-display paused';
+    document.getElementById('saveTimerBtn').style.display = 'inline-block';
+  } else {
+    timerRunning = true;
+    document.getElementById('timerStartBtn').textContent = '暫停';
+    document.getElementById('timerDisplay').className = 'timer-display running';
+    document.getElementById('saveTimerBtn').style.display = 'none';
+    timerInterval = setInterval(() => {
+      if (isCountdown) {
+        timerSeconds--;
+        timerElapsed++;
+        if (timerSeconds <= 0) {
+          timerSeconds = 0;
+          clearInterval(timerInterval);
+          timerRunning = false;
+          document.getElementById('timerStartBtn').textContent = '開始';
+          document.getElementById('timerDisplay').className = 'timer-display';
+          document.getElementById('saveTimerBtn').style.display = 'inline-block';
+          updateTimerDisplay();
+          // Ring bell
+          try {
+            const ctx = new AudioContext();
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.value = 528;
+            g.gain.setValueAtTime(0.3, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+1.5);
+            o.start(); o.stop(ctx.currentTime+1.5);
+          } catch(e){}
+          return;
+        }
+      } else {
+        timerSeconds++;
+        timerElapsed++;
+      }
+      updateTimerDisplay();
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = isCountdown ? countdownTarget : 0;
+  timerElapsed = 0;
+  document.getElementById('timerStartBtn').textContent = '開始';
+  document.getElementById('timerDisplay').className = 'timer-display';
+  document.getElementById('saveTimerBtn').style.display = 'none';
+  updateTimerDisplay();
+}
+
+function saveTimerRecord() {
+  const mins = Math.round(timerElapsed / 60);
+  if (mins < 1) { alert('時間太短，無法儲存（至少需要1分鐘）'); return; }
+  const label = document.getElementById('timerLabel').value.trim() || '專注學習';
+  records.unshift({
+    id: Date.now(),
+    title: label,
+    category: '其他',
+    duration: mins,
+    mood: '🔥',
+    note: `計時器記錄`,
+    date: todayStr(),
+    ts: Date.now()
+  });
+  saveData();
+  updateStats();
+  renderRecords();
+  document.getElementById('saveTimerBtn').style.display = 'none';
+  resetTimer();
+  showToast(`已儲存：${label} ${mins} 分鐘`);
+}
+
+// ===== Records =====
+function selectMood(btn) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMood = btn.dataset.mood;
+}
+
+function addRecord() {
+  const title = document.getElementById('recTitle').value.trim();
+  if (!title) { document.getElementById('recTitle').focus(); return; }
+  const duration = parseInt(document.getElementById('recDuration').value) || 0;
+  const category = document.getElementById('recCategory').value;
+  const note = document.getElementById('recNote').value.trim();
+
+  records.unshift({
+    id: Date.now(),
+    title, category, duration, mood: selectedMood, note,
+    date: todayStr(),
+    ts: Date.now()
+  });
+  saveData();
+  updateStats();
+  renderRecords();
+  document.getElementById('recTitle').value = '';
+  document.getElementById('recDuration').value = '';
+  document.getElementById('recNote').value = '';
+  showToast('記錄已新增 ✓');
+}
+
+function deleteRecord(id) {
+  records = records.filter(r => r.id !== id);
+  saveData();
+  updateStats();
+  renderRecords();
+}
+
+function renderRecords() {
+  const container = document.getElementById('recordList');
+  if (records.length === 0) {
+    container.innerHTML = '<div class="empty">還沒有記錄，快去學點什麼吧！</div>';
+    return;
+  }
+  container.innerHTML = records.map(r => `
+    <div class="record-item">
+      <div class="record-time">${r.date}<br>${r.mood}</div>
+      <div class="record-body">
+        <div class="record-title">${r.title}</div>
+        <div class="record-meta">
+          <span class="tag tag-${r.category}">${r.category}</span>
+          ${r.duration ? `<span class="record-duration">${r.duration >= 60 ? Math.floor(r.duration/60)+'h '+(r.duration%60?r.duration%60+'m':'') : r.duration+'m'}</span>` : ''}
+        </div>
+        ${r.note ? `<div class="record-note">${r.note}</div>` : ''}
+      </div>
+      <button class="record-del" onclick="deleteRecord(${r.id})">刪除</button>
+    </div>
+  `).join('');
+}
+
+// ===== Stats =====
+function updateStats() {
+  const today = todayStr();
+  const todayMins = records.filter(r=>r.date===today).reduce((s,r)=>s+(r.duration||0),0);
+  
+  // Week
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-6);
+  const weekDates = new Set();
+  for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);weekDates.add(`${d.getFullYear()}-${fmt(d.getMonth()+1)}-${fmt(d.getDate())}`);}
+  const weekMins = records.filter(r=>weekDates.has(r.date)).reduce((s,r)=>s+(r.duration||0),0);
+
+  document.getElementById('statToday').textContent = todayMins>=60?`${(todayMins/60).toFixed(1)}h`:`${todayMins}m`;
+  document.getElementById('statWeek').textContent = weekMins>=60?`${(weekMins/60).toFixed(1)}h`:`${weekMins}m`;
+  document.getElementById('statTotal').textContent = records.length;
+
+  renderWeekChart();
+  renderCategoryStats();
+  renderHeatmap();
+}
+
+function renderWeekChart() {
+  const days = ['日','一','二','三','四','五','六'];
+  const today = new Date();
+  const bars = [];
+  let maxMins = 0;
+  const data = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(today); d.setDate(today.getDate()-i);
+    const ds = `${d.getFullYear()}-${fmt(d.getMonth()+1)}-${fmt(d.getDate())}`;
+    const mins = records.filter(r=>r.date===ds).reduce((s,r)=>s+(r.duration||0),0);
+    data.push({day:days[d.getDay()],mins,isToday:i===0});
+    if(mins>maxMins) maxMins=mins;
+  }
+  document.getElementById('weekChart').innerHTML = data.map(d=>`
+    <div class="bar-wrap ${d.isToday?'bar-today':''}">
+      <div class="bar-val">${d.mins?d.mins+'m':''}</div>
+      <div class="bar" style="height:${maxMins?Math.max(4,d.mins/maxMins*64)+'px':'4px'}"></div>
+      <div class="bar-day">${d.day}</div>
+    </div>
+  `).join('');
+}
+
+function renderCategoryStats() {
+  const cats = {};
+  records.forEach(r=>{ cats[r.category]=(cats[r.category]||0)+(r.duration||0); });
+  const total = Object.values(cats).reduce((s,v)=>s+v,0) || 1;
+  const sorted = Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('categoryStats').innerHTML = sorted.length===0?
+    '<div class="empty">尚無數據</div>' :
+    sorted.map(([cat,mins])=>`
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+          <span class="tag tag-${cat}">${cat}</span>
+          <span style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--amber-dim)">${mins>=60?(mins/60).toFixed(1)+'h':mins+'m'}</span>
+        </div>
+        <div style="height:4px;background:var(--surface2);border-radius:2px;overflow:hidden">
+          <div style="height:100%;width:${mins/total*100}%;background:var(--amber-dim);border-radius:2px;transition:width 0.5s"></div>
+        </div>
+      </div>
+    `).join('');
+}
+
+function renderHeatmap() {
+  const today = new Date();
+  const cells = [];
+  const dayMap = {};
+  records.forEach(r=>{ dayMap[r.date]=(dayMap[r.date]||0)+(r.duration||0); });
+  const maxDay = Math.max(...Object.values(dayMap),1);
+  
+  for(let i=29;i>=0;i--){
+    const d = new Date(today); d.setDate(today.getDate()-i);
+    const ds = `${d.getFullYear()}-${fmt(d.getMonth()+1)}-${fmt(d.getDate())}`;
+    const mins = dayMap[ds]||0;
+    const level = mins===0?0:mins<30?1:mins<60?2:mins<120?3:4;
+    cells.push(`<div class="heatmap-cell" data-level="${level}" title="${ds}: ${mins}分鐘"></div>`);
+  }
+  document.getElementById('heatmap').innerHTML = cells.join('');
+  const d29 = new Date(today); d29.setDate(today.getDate()-29);
+  document.getElementById('hmStart').textContent = `${d29.getMonth()+1}/${d29.getDate()}`;
+}
+
+// ===== Tabs =====
+function switchTab(name, btn) {
+  ['add','list','stats'].forEach(t=>document.getElementById('tab-'+t).style.display='none');
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  btn.classList.add('active');
+  if(name==='list') renderRecords();
+  if(name==='stats') updateStats();
+}
+
+// ===== Toast =====
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#221f18;border:1px solid var(--amber-dim);color:var(--amber);padding:10px 22px;border-radius:20px;font-size:0.8rem;font-family:'DM Mono',monospace;letter-spacing:0.08em;z-index:999;animation:fadeIn 0.3s ease`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+// ===== Quotes =====
+const QUOTES = [
+  // ✦ 給備考人社班的妳
+  { text: "妳現在多讀一頁，就是在縮短跟夢想之間的距離。台中女中人社班，等著妳去征服它。", src: "✦ 給備考中的妳" },
+  { text: "累了就休息，休息完再回來。堅持不是不停歇，而是跌倒了還願意站起來。", src: "✦ 溫柔提醒" },
+  { text: "今天的努力，會是明年放榜那天最感謝自己的事。", src: "✦ 備考日記" },
+  { text: "妳選擇人社班，代表妳對這個世界有好奇心、有溫度。帶著這份心去讀書，會很有力量的。", src: "✦ 給妳" },
+  { text: "沒有人生來就會，妳現在覺得難的，都只是還沒熟練而已。繼續。", src: "✦ 鼓勵" },
+  { text: "二次元教會妳感受複雜的情感，這正是人社班最需要的能力。", src: "✦ 給妳" },
+  { text: "不是因為看到希望才去努力，而是因為努力，才漸漸看到希望。", src: "✦ 給妳的" },
+
+  // ◎ 86－不存在的戰區
+  { text: "我們不是在等待死亡。我們是在戰鬥，直到最後一刻。", src: "◎ 86 ─ 辛" },
+  { text: "即使沒有人記得，我們也曾經存在過，曾經戰鬥過。", src: "◎ 86 ─ 辛" },
+  { text: "就算前方是死路，也要走到底——因為我們選擇了這條路。", src: "◎ 86" },
+  { text: "活下去。不是為了任何人，是為了妳自己。", src: "◎ 86 ─ 蕾娜" },
+
+  // ◎ 夜晚的水母不會游泳
+  { text: "就算發不出光，也可以在黑暗裡繼續創作。", src: "◎ 夜晚的水母不會游泳" },
+  { text: "不是每件事都需要被看見，有些閃光只為自己而存在。", src: "◎ 夜晚的水母不會游泳" },
+  { text: "即使是無名之輩，也有值得被珍惜的東西。", src: "◎ 夜晚的水母不會游泳" },
+
+  // ◎ 莉可麗絲
+  { text: "我不是英雄，但我可以守護我眼前的人。", src: "◎ 莉可麗絲 ─ 千束" },
+  { text: "就算壽命有限，也要讓它發光發熱到最後一秒。", src: "◎ 莉可麗絲 ─ 千束" },
+  { text: "笑著前進，不代表不痛。只是選擇了不被痛擊倒。", src: "◎ 莉可麗絲" },
+
+  // ◎ 春夏秋冬代行者
+  { text: "季節更迭，痛苦也會過去。妳現在所承受的，也是這世界的一部分。", src: "◎ 春夏秋冬代行者" },
+  { text: "世界每天都在循環，而妳，每天都在成為更完整的自己。", src: "◎ 春夏秋冬代行者" },
+
+  // ◎ 紫羅蘭永恆花園
+  { text: "我不懂何謂愛，但我願意用一生去理解它。", src: "◎ 紫羅蘭永恆花園 ─ 薇爾莉特" },
+  { text: "就算手上沒有了什麼，心裡還是可以裝下整個世界。", src: "◎ 紫羅蘭永恆花園" },
+  { text: "文字能夠跨越距離，傳遞那些說不出口的心意。", src: "◎ 紫羅蘭永恆花園" },
+  { text: "即使傷痕累累，依然可以溫柔待人——這才是真正的強大。", src: "◎ 紫羅蘭永恆花園 ─ 薇爾莉特" },
+
+  // ◎ 冰之城牆
+  { text: "隔著高牆的兩個世界，其實從來就沒有真正分離過。", src: "◎ 冰之城牆" },
+  { text: "就算被世界遺忘，也要記住自己曾經相信過什麼。", src: "◎ 冰之城牆" },
+
+  // ◎ 全職獵人
+  { text: "不去做就不會失敗——但不去做，就什麼都不會得到。", src: "◎ 全職獵人 ─ 奇犽" },
+  { text: "超越極限的方法只有一個，就是在極限的地方繼續走下去。", src: "◎ 全職獵人" },
+];
+
+let quoteIndex = Math.floor(Math.random() * QUOTES.length);
+
+function showQuote(animate) {
+  const q = QUOTES[quoteIndex];
+  const textEl = document.getElementById('quoteText');
+  const srcEl = document.getElementById('quoteSrc');
+  if (animate) {
+    textEl.classList.add('quote-fade');
+    srcEl.classList.add('quote-fade');
+    setTimeout(() => {
+      textEl.textContent = q.text;
+      srcEl.textContent = q.src;
+      textEl.classList.remove('quote-fade');
+      srcEl.classList.remove('quote-fade');
+    }, 380);
+  } else {
+    textEl.textContent = q.text;
+    srcEl.textContent = q.src;
+  }
+}
+
+function rotateQuote() {
+  quoteIndex = (quoteIndex + 1) % QUOTES.length;
+  showQuote(true);
+}
+
+// Auto rotate every 30s
+setInterval(() => { quoteIndex = (quoteIndex + 1) % QUOTES.length; showQuote(true); }, 30000);
+
+// ===== Init =====
+(async () => {
+  await loadData();
+  showQuote(false);
+  updateStats();
+})();
+</script>
+</body>
+</html>
